@@ -1,0 +1,19 @@
+# Copy to .github/workflows/contribution-card.yml in your profile repo (<username>/<username>).
+name: Contribution card
+
+on:
+  schedule:
+    - cron: "23 6 * * *" # every day at 06:23 UTC
+  workflow_dispatch: # adds a "Run workflow" button for on-demand updates
+
+permissions:
+  contents: write # lets the job push the generated card to the output branch
+
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: swz22/contribution-merge@v1
+        with:
+          accounts: "swz22=Personal,jkim-dfw=Work (DFW)"
+          # history-years: 2

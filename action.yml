@@ -1,0 +1,60 @@
+name: Contribution Merge
+description: Merge contribution graphs from several GitHub accounts into one card for your profile README.
+branding:
+  icon: git-merge
+  color: green
+
+inputs:
+  accounts:
+    description: 'Comma-separated login=Label pairs in display order, e.g. "me=Personal,me-work=Work"'
+    required: true
+  history-years:
+    description: How many previous calendar years to show under the card (0-10)
+    default: "0"
+  animate:
+    description: Fade the grid in when the card loads ("true" or "false")
+    default: "true"
+  output-branch:
+    description: Branch that receives the generated files
+    default: output
+  allow-drop:
+    description: Publish even if an account's total fell by more than half since the last run
+    default: "false"
+  token:
+    description: Token used to read contribution data and push the output branch
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Load the last published card
+      shell: bash
+      env:
+        OUT: ${{ runner.temp }}/contribution-merge
+        BRANCH: ${{ inputs.output-branch }}
+        TOKEN: ${{ inputs.token }}
+      run: '"$GITHUB_ACTION_PATH/scripts/fetch-previous.sh"'
+
+    - name: Build the card
+      shell: bash
+      env:
+        OUT_DIR: ${{ runner.temp }}/contribution-merge
+        ACCOUNTS: ${{ inputs.accounts }}
+        HISTORY_YEARS: ${{ inputs.history-years }}
+        ANIMATE: ${{ inputs.animate }}
+        ALLOW_DROP: ${{ inputs.allow-drop }}
+        GITHUB_TOKEN: ${{ inputs.token }}
+      run: |
+        set -euo pipefail
+        flags=()
+        [ "$ANIMATE" = "false" ] && flags+=(--no-animate)
+        [ "$ALLOW_DROP" = "true" ] && flags+=(--allow-drop)
+        node "$GITHUB_ACTION_PATH/src/cli.mjs" "${flags[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+    - name: Publish
+      shell: bash
+      env:
+        OUT: ${{ runner.temp }}/contribution-merge
+        BRANCH: ${{ inputs.output-branch }}
+        TOKEN: ${{ inputs.token }}
+      run: '"$GITHUB_ACTION_PATH/scripts/publish.sh"'
