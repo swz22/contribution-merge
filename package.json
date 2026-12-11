@@ -1,0 +1,14 @@
+{
+  "name": "contribution-merge",
+  "version": "0.1.0",
+  "description": "Merge GitHub contribution graphs from several accounts into one polished SVG card.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "bin": { "contribution-merge": "src/cli.mjs" },
+  "scripts": {
+    "test": "node --test",
+    "sample": "node src/cli.mjs --sample --out preview"
+  }
+}
