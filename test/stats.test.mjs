@@ -39,6 +39,7 @@ test("summary splits totals by account", () => {
   assert.deepEqual(s.perAccount, [5, 5]);
   assert.equal(s.busiest.date, "2026-01-06"); // daily totals 3, 3, 4
   assert.equal(s.activeDays, 3);
+  assert.equal(s.lastActive, "2026-01-06");
 });
 
 test("busiest day is the highest total, earliest on ties", () => {

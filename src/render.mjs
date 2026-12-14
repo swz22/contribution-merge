@@ -23,9 +23,26 @@ const esc = (s) => String(s).replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const plural = (n, word) => `${fmt(n)} ${word}${n === 1 ? "" : "s"}`;
 const pct = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
 
+/** "(9 Personal, 73 Work)", "(all Personal)" or "" — accounts with zero are left out. */
+export function splitNote(counts, accounts) {
+  if (accounts.length < 2) return "";
+  const live = counts.map((n, i) => ({ n, label: accounts[i].label })).filter((p) => p.n > 0);
+  if (live.length === 0) return "";
+  if (live.length === 1) return ` (all ${live[0].label})`;
+  return ` (${live.map((p) => `${fmt(p.n)} ${p.label}`).join(", ")})`;
+}
+
 export function shortDate(iso, withYear = false) {
   const d = new Date(`${iso}T00:00:00Z`);
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}${withYear ? `, ${d.getUTCFullYear()}` : ""}`;
+}
+
+/** Shortens text with an ellipsis so it fits `room` px at `size`. */
+export function fit(s, size, room) {
+  s = String(s);
+  if (textWidth(s, size) <= room) return s;
+  while (s.length > 1 && textWidth(`${s}…`, size) > room) s = s.slice(0, -1);
+  return `${s.trimEnd()}…`;
 }
 
 /** Rough text width for system sans; good enough to lay out legends without overlap. */
@@ -64,7 +81,8 @@ export function renderCard(model, themeName, { animate = true } = {}) {
   const level = levelScale([...days, ...history.flatMap((h) => h.days)].map((d) => d.total));
 
   const gridX = PAD + LABEL_W;
-  const W = gridX + weeks.length * STEP - 3 + PAD;
+  // Never narrower than a full year (53 columns), so tiles keep their room on short ranges.
+  const W = gridX + Math.max(53, weeks.length) * STEP - 3 + PAD;
   const out = [];
   const text = (x, y, s, cls, anchor = "start") =>
     out.push(`<text x="${r(x)}" y="${r(y)}" class="${cls}"${anchor === "start" ? "" : ` text-anchor="${anchor}"`}>${esc(s)}</text>`);
@@ -90,15 +108,16 @@ export function renderCard(model, themeName, { animate = true } = {}) {
   y += 58;
 
   // ---- Month labels ----
-  let lastLabelX = -Infinity;
+  const months = [];
   weeks.forEach((wk, i) => {
     const first = wk.find((d) => d.date.endsWith("-01")) ?? (i === 0 && wk[0].weekday === 0 ? wk[0] : null);
     if (!first) return;
-    const x = gridX + i * STEP;
-    if (x - lastLabelX < 30) return;
-    text(x, y, MONTHS[Number(first.date.slice(5, 7)) - 1], "small");
-    lastLabelX = x;
+    const label = { x: gridX + i * STEP, name: MONTHS[Number(first.date.slice(5, 7)) - 1] };
+    // Too close to the previous label: the earlier one is a leftover partial month, so drop it.
+    if (months.length && label.x - months.at(-1).x < 30) months.pop();
+    months.push(label);
   });
+  for (const m of months) text(m.x, y, m.name, "small");
   y += 8;
 
   // ---- Day grid (row = real weekday, so a partial first week lines up) ----
@@ -121,8 +140,7 @@ export function renderCard(model, themeName, { animate = true } = {}) {
 
   // ---- Caption row: busiest day + Less/More key ----
   if (S.busiest) {
-    const split = accounts.length > 1 ? ` (${S.busiest.counts.map((n, i) => `${n} ${accounts[i].label}`).join(", ")})` : "";
-    text(PAD, y + 9, `Busiest day (ringed): ${shortDate(S.busiest.date)} · ${plural(S.busiest.total, "contribution")}${split}`, "small");
+    text(PAD, y + 9, `Busiest day (ringed): ${shortDate(S.busiest.date)} · ${plural(S.busiest.total, "contribution")}${splitNote(S.busiest.counts, accounts)}`, "small");
   }
   let kx = W - PAD - textWidth("More", 11);
   text(kx, y + 9, "More", "small");
@@ -160,8 +178,7 @@ export function renderCard(model, themeName, { animate = true } = {}) {
   out.push(`<line x1="${gridX}" x2="${W - PAD}" y1="${base + 0.5}" y2="${base + 0.5}" stroke="${T.hairline}"/>`);
   if (wt[peakIdx]?.total > 0) {
     const peak = wt[peakIdx];
-    const parts = accounts.length > 1 ? ` (${peak.counts.map((n, i) => `${n} ${accounts[i].label}`).join(", ")})` : "";
-    const label = `Peak week of ${shortDate(weeks[peakIdx][0].date)}: ${fmt(peak.total)}${parts}`;
+    const label = `Peak week of ${shortDate(weeks[peakIdx][0].date)}: ${fmt(peak.total)}${splitNote(peak.counts, accounts)}`;
     const cx = gridX + peakIdx * STEP + CELL / 2;
     const half = textWidth(label, 11) / 2;
     const lxClamped = Math.min(Math.max(cx, gridX + half), W - PAD - half);
@@ -174,8 +191,8 @@ export function renderCard(model, themeName, { animate = true } = {}) {
     { units: 1, label: "Total", value: fmt(S.total), sub: "last 12 months" },
     { units: 2, split: true },
     { units: 1, label: "Longest streak", value: plural(S.longest.length, "day"), sub: S.longest.length ? `${shortDate(S.longest.start)} – ${shortDate(S.longest.end)}` : "no activity yet" },
-    { units: 1, label: "Current streak", value: plural(S.current.length, "day"), sub: S.current.length ? `since ${shortDate(S.current.start)}` : "starts with your next commit" },
-    { units: 1, label: "Most active", value: S.topWeekday === null ? "—" : `${WEEKDAYS[S.topWeekday]}s`, sub: "by total contributions" },
+    { units: 1, label: "Current streak", value: plural(S.current.length, "day"), sub: S.current.length ? `since ${shortDate(S.current.start)}` : S.lastActive ? `last active ${shortDate(S.lastActive)}` : "no activity yet" },
+    { units: 1, label: "Most active", value: S.topWeekday === null ? "—" : `${WEEKDAYS[S.topWeekday]}s`, sub: "busiest weekday" },
   ];
   if (accounts.length < 2) tiles.splice(1, 1);
   const GAP = 8;
@@ -188,9 +205,10 @@ export function renderCard(model, themeName, { animate = true } = {}) {
     rect(tx, y, tw, TILE_H, T.tile, ` rx="6" stroke="${T.hairline}"`);
     if (tile.split) splitTile(tx, y, tw);
     else {
-      text(tx + 12, y + 21, tile.label, "small");
-      text(tx + 12, y + 44, tile.value, "value");
-      text(tx + 12, y + 59, tile.sub, "tiny");
+      const room = tw - 24;
+      text(tx + 12, y + 21, fit(tile.label, 11, room), "small");
+      text(tx + 12, y + 44, fit(tile.value, 18, room), "value");
+      text(tx + 12, y + 59, fit(tile.sub, 10, room), "tiny");
     }
     tx += tw + GAP;
   }
@@ -233,7 +251,7 @@ export function renderCard(model, themeName, { animate = true } = {}) {
       const sx = gridX + 53 * MINI_STEP + 18;
       const sw = W - PAD - sx;
       text(sx, y + 22, fmt(hs.total), "value");
-      text(sx + textWidth(fmt(hs.total), 18) + 6, y + 22, "contributions", "small");
+      text(sx + textWidth(fmt(hs.total), 18) + 6, y + 22, hs.total === 1 ? "contribution" : "contributions", "small");
       let bx = sx;
       const live = hs.perAccount.map((n, i) => ({ i, n })).filter((s) => s.n > 0);
       const usable = sw - 2 * Math.max(0, live.length - 1);
@@ -242,7 +260,10 @@ export function renderCard(model, themeName, { animate = true } = {}) {
         rect(bx, y + 34, w, 6, color(s.i), ` rx="3"`);
         bx += w + 2;
       });
-      text(sx, y + 56, hs.perAccount.map((n, i) => `${accounts[i].label} ${pct(n, hs.total)}%`).join(" · "), "tiny");
+      const shares = hs.perAccount.map((n, i) => ({ n, label: accounts[i].label })).filter((p) => p.n > 0);
+      if (accounts.length > 1 && shares.length) {
+        text(sx, y + 56, shares.length === 1 ? `All ${shares[0].label}` : shares.map((p) => `${p.label} ${pct(p.n, hs.total)}%`).join(" · "), "tiny");
+      }
       y += 7 * MINI_STEP + 14;
     }
     y -= 14;

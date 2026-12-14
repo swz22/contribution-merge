@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mergeCalendars } from "../src/merge.mjs";
-import { renderCard, shortDate, textWidth } from "../src/render.mjs";
+import { fit, renderCard, shortDate, splitNote, textWidth } from "../src/render.mjs";
 import { rollingYearStart, sampleCalendars } from "../src/sample.mjs";
 
 const today = "2026-12-11";
@@ -68,4 +68,42 @@ test("helpers", () => {
   assert.equal(shortDate("2026-03-10"), "Mar 10");
   assert.equal(shortDate("2026-12-11", true), "Dec 11, 2026");
   assert.ok(textWidth("Work (DFW)", 12) > textWidth("Work", 12));
+});
+
+test("split notes leave out accounts with nothing", () => {
+  assert.equal(splitNote([9, 73], accounts), " (9 Personal, 73 Work (DFW))");
+  assert.equal(splitNote([40, 0], accounts), " (all Personal)");
+  assert.equal(splitNote([0, 0], accounts), "");
+  assert.equal(splitNote([5], [{ label: "Me" }]), "");
+});
+
+test("past years: singular wording and no 0% shares", () => {
+  const one = mergeCalendars([
+    { days: [{ date: "2024-03-01", count: 1 }, { date: "2024-12-31", count: 0 }] },
+    { days: [] },
+  ]);
+  const svg = renderCard({ ...model, history: [{ year: 2024, days: one }] }, "light");
+  assert.match(svg, />contribution</);
+  assert.match(svg, />All Personal</);
+  assert.doesNotMatch(svg, /0%/);
+});
+
+test("long text is shortened to fit", () => {
+  assert.equal(fit("short", 10, 200), "short");
+  const cut = fit("a much longer sentence than the tile allows", 10, 80);
+  assert.ok(cut.endsWith("…") && textWidth(cut, 10) <= 80);
+});
+
+test("a crowded leftover month label gives way to the real month", () => {
+  // Grid starting Sun Dec 28: "Dec" (col 0) would crowd "Jan" (col 1), so only Jan shows.
+  const d = mergeCalendars([{ days: [{ date: "2025-12-28", count: 1 }, { date: "2026-02-10", count: 1 }] }]);
+  const svg = renderCard({ days: d, accounts: [{ label: "Me" }], updated: "2026-02-10" }, "light");
+  assert.match(svg, />Jan</);
+  assert.doesNotMatch(svg, />Dec</);
+});
+
+test("current streak tile shows the last active day when the streak is broken", () => {
+  const d = mergeCalendars([{ days: [{ date: "2026-12-01", count: 3 }, { date: "2026-12-14", count: 0 }] }]);
+  const svg = renderCard({ days: d, accounts: [{ label: "Me" }], updated: "2026-12-14" }, "light");
+  assert.match(svg, />last active Dec 1</);
 });

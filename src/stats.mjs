@@ -46,7 +46,8 @@ export function summarize(days) {
   }
   const total = perAccount.reduce((a, b) => a + b, 0);
   const topWeekday = total ? byWeekday.indexOf(Math.max(...byWeekday)) : null;
-  return { total, perAccount, byWeekday, topWeekday, busiest, activeDays: days.filter((d) => d.total > 0).length, ...streaks(days) };
+  const active = days.filter((d) => d.total > 0);
+  return { total, perAccount, byWeekday, topWeekday, busiest, activeDays: active.length, lastActive: active.at(-1)?.date ?? null, ...streaks(days) };
 }
 
 /** Per-account totals for each week column. */
