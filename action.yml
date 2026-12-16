@@ -44,6 +44,7 @@ runs:
         ANIMATE: ${{ inputs.animate }}
         ALLOW_DROP: ${{ inputs.allow-drop }}
         GITHUB_TOKEN: ${{ inputs.token }}
+        PROFILE_URL: ${{ github.server_url }}/${{ github.repository_owner }}
       run: |
         set -euo pipefail
         flags=()

@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$OUT"
 rm -rf .git
 git init -q -b "$BRANCH"
-git add contributions-light.svg contributions-dark.svg contributions.json
+git add contributions-light.svg contributions-dark.svg contributions.json index.html .nojekyll
 git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
   commit -q -m "chore: update contribution card"
 auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
