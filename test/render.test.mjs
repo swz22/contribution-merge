@@ -171,13 +171,11 @@ test("weekly chart: title, peak lines, scale and month labels", () => {
   const svg = renderCard(model, "light");
   assert.match(svg, />Weekly contributions by account</);
   assert.match(svg, />Peak: Week of [A-Z][a-z]{2} \d+ · [\d,]+ contributions</);
-  assert.match(svg, />\d+ Personal</);
-  assert.match(svg, />[\d,]+ Work \(DFW\)</);
+  assert.doesNotMatch(svg, />\d+ Personal</, "no split line under the peak");
   assert.equal(count(svg, />Jun</g), 2, "months appear above the grid and under the bars");
   assert.match(svg, /class="tiny" text-anchor="end">0</);
-  // A single account needs no split line or second key.
-  const one = renderCard({ ...model, accounts: [{ label: "Me" }], days: days.map((d) => ({ ...d, counts: [d.total] })) }, "light");
-  assert.doesNotMatch(one, />[\d,]+ Me</);
+  // The account key appears once, beside the chart title, not in the card header.
+  assert.equal(count(svg, />Work \(DFW\)<\/text>/g), 2, "chart key + split tile only");
 });
 
 test("weekly bars carry their numbers, without zeros or overlaps", () => {

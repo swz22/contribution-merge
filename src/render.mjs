@@ -132,7 +132,6 @@ export function renderCard(model, themeName, { animate = true, interactive = fal
   text(PAD, y + 16, `${plural(S.total, "contribution")} in the last year`, "title");
   const across = accounts.length > 1 ? ` across ${accounts.length} accounts` : "";
   text(PAD, y + 34, `${plural(S.activeDays, "active day")}${across}`, "muted");
-  legend(y + 7, y + 16, "muted", 12);
   y += 58;
 
   // ---- Month labels ----
@@ -183,22 +182,11 @@ export function renderCard(model, themeName, { animate = true, interactive = fal
   const wt = weekTotals(weeks);
   const maxWeek = Math.max(0, ...wt.map((w) => w.total));
   const peakIdx = wt.findIndex((w) => w.total === maxWeek);
-  // Summary lines, left-aligned under the title: the peak week, then its split by account.
+  // Summary line, left-aligned under the title.
   if (maxWeek > 0) {
     const peak = wt[peakIdx];
     y += 18;
     text(PAD, y, `Peak: Week of ${shortDate(weeks[peakIdx][0].date)} · ${plural(peak.total, "contribution")}`, "small");
-    const parts = peak.counts.map((n, i) => ({ n, i })).filter((p) => p.n > 0);
-    if (accounts.length > 1) {
-      y += 17;
-      let px = PAD;
-      for (const p of parts) {
-        const label = `${fmt(p.n)} ${accounts[p.i].label}`;
-        rect(px, y - 8, 9, 9, color(p.i), ` rx="2"`);
-        text(px + 13, y, label, "small");
-        px += 13 + textWidth(label, 11) * 1.12 + 14;
-      }
-    }
   } else {
     y += 18;
     text(PAD, y, "No contributions in the last year yet", "small");
