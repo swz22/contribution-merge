@@ -36,7 +36,7 @@ test("parses account pairs", () => {
 test("writes both cards and the data file", async () => {
   const dir = await mkdtemp(join(tmpdir(), "cm-"));
   await run(dir, { me: 2, "me-work": 5 });
-  assert.deepEqual((await readdir(dir)).sort(), ["contributions-dark.svg", "contributions-light.svg", "contributions.json"]);
+  assert.deepEqual((await readdir(dir)).sort(), [".nojekyll", "contributions-dark.svg", "contributions-light.svg", "contributions.json", "index.html"]);
   const data = JSON.parse(await readFile(join(dir, "contributions.json"), "utf8"));
   assert.deepEqual(data.accounts, [{ label: "Personal", total: 6 }, { label: "Work (DFW)", total: 15 }]);
   assert.deepEqual(data.days[0], { date: "2026-12-09", counts: [2, 5] });
@@ -73,4 +73,19 @@ test("sample mode needs no token and fetches nothing", async () => {
   const { files } = await build({ accounts, outDir: dir, sample: true, today: "2026-12-11", historyYears: 1, log: quiet, fetchImpl: () => assert.fail("fetched") });
   assert.match(files["contributions-light.svg"], /SAMPLE DATA/);
   assert.match(files["contributions-light.svg"], />2025</);
+});
+
+test("the page has both themes, tooltips and a link back to the profile", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "cm-"));
+  await run(dir, { me: 2, "me-work": 5 }, { profileUrl: "https://github.com/me" });
+  const html = await readFile(join(dir, "index.html"), "utf8");
+  assert.match(html, /^<!doctype html>/);
+  assert.match(html, /class="card-light"><svg/);
+  assert.match(html, /class="card-dark"><svg/);
+  assert.match(html, /data-tip="7 contributions on December 9th \(2 Personal, 5 Work \(DFW\)\)\."/);
+  assert.match(html, /<a href="https:\/\/github.com\/me">/);
+  const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(ids).size, ids.length, "ids must be unique on the page");
+  // The README images stay plain pictures.
+  assert.doesNotMatch(await readFile(join(dir, "contributions-light.svg"), "utf8"), /data-tip/);
 });

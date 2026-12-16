@@ -308,10 +308,11 @@ export function renderCard(model, themeName, { animate = true, interactive = fal
     (accounts.length > 1 ? `: ${accounts.map((a, i) => `${fmt(S.perAccount[i])} ${a.label}`).join(", ")}` : "") +
     `. Longest streak ${plural(S.longest.length, "day")}.`;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${r(W)}" height="${r(H)}" viewBox="0 0 ${r(W)} ${r(H)}" role="img" aria-labelledby="cm-title-${themeName} cm-desc-${themeName}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="cm-${themeName}" width="${r(W)}" height="${r(H)}" viewBox="0 0 ${r(W)} ${r(H)}" role="img" aria-labelledby="cm-title-${themeName} cm-desc-${themeName}">
 <title id="cm-title-${themeName}">Merged GitHub contributions</title>
 <desc id="cm-desc-${themeName}">${esc(summary)}</desc>
 <style>
+${scoped(themeName, `
 text { font-family: ${FONT}; }
 .title { font-size: 17px; font-weight: 600; fill: ${T.ink}; }
 .label { font-size: 12px; font-weight: 600; fill: ${T.ink}; }
@@ -320,19 +321,34 @@ text { font-family: ${FONT}; }
 .muted { font-size: 12px; fill: ${T.muted}; }
 .small { font-size: 11px; fill: ${T.muted}; }
 .tiny { font-size: 10px; fill: ${T.muted}; }${animate ? `
-.f { animation: cm-in 600ms ease-out both; }
-@keyframes cm-in { from { opacity: 0.3; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .f { animation: none; } }` : ""}${interactive ? `
+.f { animation: cm-in 600ms ease-out both; }` : ""}${interactive ? `
 .hc:hover, .hc.on { stroke: ${T.ink}; stroke-width: 1.5; }
-.hw { cursor: default; }
 .hw:hover, .hw.on { fill: ${T.ink}; fill-opacity: 0.07; }
 [data-grid]:focus { outline: none; }
-[data-grid]:focus-visible .hc.on { stroke-width: 2; }` : ""}
+[data-grid]:focus-visible .hc.on { stroke-width: 2; }` : ""}`)}${animate ? `
+@keyframes cm-in { from { opacity: 0.3; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cm-${themeName} .f { animation: none; } }` : ""}
 </style>
 <rect x="0.5" y="0.5" width="${r(W - 1)}" height="${r(H - 1)}" rx="10" fill="${T.surface}" stroke="${T.hairline}"/>
 ${out.join("\n")}
 </svg>
 `;
+}
+
+/**
+ * Prefixes every rule with the card's theme class. On the web page both cards share one
+ * document, and unscoped rules from one card would restyle the other.
+ */
+function scoped(themeName, css) {
+  return css
+    .trim()
+    .split("\n")
+    .map((rule) => {
+      const brace = rule.indexOf("{"); // only the selector part gets the prefix, not the body
+      const selectors = rule.slice(0, brace).split(",").map((sel) => `.cm-${themeName} ${sel.trim()}`);
+      return `${selectors.join(", ")} ${rule.slice(brace)}`;
+    })
+    .join("\n");
 }
 
 // Rounded data end (top), square baseline.

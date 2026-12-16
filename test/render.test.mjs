@@ -145,3 +145,14 @@ test("hover text is escaped", () => {
   const svg = renderCard({ ...model, accounts: [{ label: "A&B" }, { label: "<W>" }] }, "light", { interactive: true });
   assert.doesNotMatch(svg, /data-tip="[^"]*[<&][^#]/);
 });
+
+test("each card's styles only apply inside that card", () => {
+  const svg = renderCard(model, "dark", { interactive: true });
+  const css = svg.slice(svg.indexOf("<style>") + 7, svg.indexOf("</style>"));
+  assert.match(svg, /<svg [^>]*class="cm-dark"/);
+  for (const line of css.trim().split("\n")) {
+    if (line.startsWith("@")) continue;
+    for (const sel of line.slice(0, line.indexOf("{")).split(",")) assert.match(sel.trim(), /^\.cm-dark /, line);
+  }
+  assert.match(css, /font-family: -apple-system, BlinkMacSystemFont/);
+});

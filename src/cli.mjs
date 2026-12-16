@@ -11,6 +11,7 @@ import { parseArgs } from "node:util";
 import { findProblems } from "./checks.mjs";
 import { fetchCalendar } from "./github.mjs";
 import { mergeCalendars } from "./merge.mjs";
+import { renderPage } from "./page.mjs";
 import { renderCard } from "./render.mjs";
 import { rollingYearStart, sampleCalendars } from "./sample.mjs";
 import { MAX_ACCOUNTS } from "./themes.mjs";
@@ -21,6 +22,7 @@ const USAGE = `Usage: contribution-merge --accounts "login=Label,login2=Label 2"
   --out          Output folder (default: dist; env: OUT_DIR)
   --history      Also show this many previous calendar years (default: 0; env: HISTORY_YEARS)
   --no-animate   Draw without the fade-in animation
+  --profile-url  Link back to this from the interactive page (env: PROFILE_URL)
   --sample       Use built-in sample data instead of calling GitHub (no token needed)
   --allow-empty  Don't fail when an account has no contributions
   --allow-drop   Don't fail when an account's total drops by more than half
@@ -45,7 +47,7 @@ export function parseAccounts(spec) {
 }
 
 /** Everything except argument parsing and the process exit, so tests can drive it. */
-export async function build({ accounts, outDir, historyYears = 0, animate = true, sample = false, allowEmpty = false, allowDrop = false, token, today, fetchImpl, log = console.log }) {
+export async function build({ accounts, outDir, historyYears = 0, animate = true, profileUrl, sample = false, allowEmpty = false, allowDrop = false, token, today, fetchImpl, log = console.log }) {
   today ??= new Date().toISOString().slice(0, 10);
   const year = Number(today.slice(0, 4));
   const pastYears = Array.from({ length: historyYears }, (_, i) => year - 1 - i).filter((y) => y >= 2008);
@@ -76,6 +78,14 @@ export async function build({ accounts, outDir, historyYears = 0, animate = true
   const files = {
     "contributions-light.svg": renderCard(model, "light", { animate }),
     "contributions-dark.svg": renderCard(model, "dark", { animate }),
+    // Interactive version with hover tooltips, for GitHub Pages (README images can't do this).
+    "index.html": renderPage({
+      title: `Contributions · ${accounts.map((a) => a.label).join(" + ")}`,
+      profileUrl,
+      light: renderCard(model, "light", { animate, interactive: true }),
+      dark: renderCard(model, "dark", { animate, interactive: true }),
+    }),
+    ".nojekyll": "", // tells GitHub Pages to serve the files as-is
     // Keyed by label, not login, so the published data doesn't repeat usernames you chose to hide.
     "contributions.json": `${JSON.stringify(
       {
@@ -115,6 +125,7 @@ async function main() {
       out: { type: "string" },
       history: { type: "string" },
       "no-animate": { type: "boolean", default: false },
+      "profile-url": { type: "string" },
       sample: { type: "boolean", default: false },
       "allow-empty": { type: "boolean", default: false },
       "allow-drop": { type: "boolean", default: false },
@@ -131,6 +142,7 @@ async function main() {
     outDir: values.out ?? process.env.OUT_DIR ?? "dist",
     historyYears,
     animate: !values["no-animate"],
+    profileUrl: values["profile-url"] ?? process.env.PROFILE_URL,
     sample,
     allowEmpty: values["allow-empty"],
     allowDrop: values["allow-drop"],
