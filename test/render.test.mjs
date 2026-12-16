@@ -109,3 +109,13 @@ test("current streak tile shows the last active day when the streak is broken", 
   const svg = renderCard({ days: d, accounts: [{ label: "Me" }], updated: "2026-12-14" }, "light");
   assert.match(svg, />last active Dec 1</);
 });
+
+test("a long weekday name shrinks instead of being cut off", () => {
+  // 2026-12-02 is a Wednesday.
+  const d = mergeCalendars([
+    { days: [{ date: "2026-12-02", count: 5 }, { date: "2026-12-03", count: 0 }] },
+    { days: [{ date: "2026-12-02", count: 1 }] },
+  ]);
+  const svg = renderCard({ days: d, accounts, updated: "2026-12-03" }, "light");
+  assert.match(svg, /class="value-sm">Wednesdays</);
+});

@@ -199,7 +199,9 @@ export function renderCard(model, themeName, { animate = true } = {}) {
     else {
       const room = tw - 24;
       text(tx + 12, y + 21, fit(tile.label, 11, room), "small");
-      text(tx + 12, y + 44, fit(tile.value, 18, room), "value");
+      // Long values (e.g. "Wednesdays") step down a size before resorting to an ellipsis.
+      const big = textWidth(tile.value, 18) <= room;
+      text(tx + 12, y + 44, big ? tile.value : fit(tile.value, 15, room), big ? "value" : "value-sm");
       text(tx + 12, y + 59, fit(tile.sub, 10, room), "tiny");
     }
     tx += tw + GAP;
@@ -280,6 +282,7 @@ text { font-family: ${FONT}; }
 .title { font-size: 17px; font-weight: 600; fill: ${T.ink}; }
 .label { font-size: 12px; font-weight: 600; fill: ${T.ink}; }
 .value { font-size: 18px; font-weight: 600; fill: ${T.ink}; }
+.value-sm { font-size: 15px; font-weight: 600; fill: ${T.ink}; }
 .muted { font-size: 12px; fill: ${T.muted}; }
 .small { font-size: 11px; fill: ${T.muted}; }
 .tiny { font-size: 10px; fill: ${T.muted}; }${animate ? `
