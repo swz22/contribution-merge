@@ -32,6 +32,29 @@ export function splitNote(counts, accounts) {
   return ` (${live.map((p) => `${fmt(p.n)} ${p.label}`).join(", ")})`;
 }
 
+const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** 1st, 2nd, 3rd, 4th … 11th, 12th, 13th … 21st, 22nd. */
+export function ordinal(n) {
+  const tens = n % 100;
+  if (tens >= 11 && tens <= 13) return `${n}th`;
+  return `${n}${{ 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th"}`;
+}
+
+/** GitHub-style hover text: "29 contributions on August 28th (all Personal)." */
+export function dayTip(day, accounts) {
+  const d = new Date(`${day.date}T00:00:00Z`);
+  const when = `${MONTHS_LONG[d.getUTCMonth()]} ${ordinal(d.getUTCDate())}`;
+  if (day.total === 0) return `No contributions on ${when}.`;
+  return `${plural(day.total, "contribution")} on ${when}${splitNote(day.counts, accounts)}.`;
+}
+
+/** Hover text for a weekly bar: "Week of Dec 6: 60 contributions (13 Personal, 47 Work)." */
+export function weekTip(firstDate, week, accounts) {
+  if (week.total === 0) return `Week of ${shortDate(firstDate)}: no contributions.`;
+  return `Week of ${shortDate(firstDate)}: ${plural(week.total, "contribution")}${splitNote(week.counts, accounts)}.`;
+}
+
 export function shortDate(iso, withYear = false) {
   const d = new Date(`${iso}T00:00:00Z`);
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}${withYear ? `, ${d.getUTCFullYear()}` : ""}`;
@@ -66,9 +89,10 @@ export function textWidth(s, size) {
  * @param {{year: number, days: object[]}[]} [model.history] optional past calendar years
  * @param {boolean} [model.sample]                       stamps "Sample data" on the card
  * @param {"light"|"dark"} themeName
- * @param {{animate?: boolean}} [opts]
+ * @param {{animate?: boolean, interactive?: boolean}} [opts] `interactive` adds hover text
+ *   (data-tip) to squares and weekly bars, for the web page; images on GitHub can't use it.
  */
-export function renderCard(model, themeName, { animate = true } = {}) {
+export function renderCard(model, themeName, { animate = true, interactive = false } = {}) {
   const T = THEMES[themeName];
   if (!T) throw new Error(`Unknown theme "${themeName}". Use one of: ${Object.keys(THEMES).join(", ")}.`);
   const { days, accounts, updated, history = [], sample = false } = model;
@@ -123,14 +147,18 @@ export function renderCard(model, themeName, { animate = true } = {}) {
   // ---- Day grid (row = real weekday, so a partial first week lines up) ----
   [1, 3, 5].forEach((wd) => text(PAD, y + wd * STEP + 9, WEEKDAYS[wd].slice(0, 3), "small"));
   const cellAt = (d, weekIdx) => [gridX + weekIdx * STEP, y + d.weekday * STEP];
+  // On the page, the grid takes keyboard focus as one stop; arrow keys move between days.
+  if (interactive) out.push(`<g data-grid tabindex="0" aria-label="Daily contributions. Use the arrow keys to move between days.">`);
   weeks.forEach((wk, i) => {
     out.push(`<g${fade(i)}>`);
     for (const d of wk) {
       const [x, cy] = cellAt(d, i);
-      rect(x, cy, CELL, CELL, T.levels[level(d.total)], ` rx="2" stroke="${T.cellStroke}"`);
+      const tip = interactive ? ` class="hc" data-tip="${esc(dayTip(d, accounts))}"` : "";
+      rect(x, cy, CELL, CELL, T.levels[level(d.total)], ` rx="2" stroke="${T.cellStroke}"${tip}`);
     }
     out.push("</g>");
   });
+  if (interactive) out.push("</g>");
   y += 7 * STEP + 12;
 
   // ---- Less/More key ----
@@ -168,6 +196,12 @@ export function renderCard(model, themeName, { animate = true } = {}) {
     out.push("</g>");
   });
   out.push(`<line x1="${gridX}" x2="${W - PAD}" y1="${base + 0.5}" y2="${base + 0.5}" stroke="${T.hairline}"/>`);
+  if (interactive) {
+    // A full-height, invisible hit area per week, so thin or empty bars are still easy to hover.
+    wt.forEach((w, i) => {
+      rect(gridX + i * STEP - 1.5, y + labelBand, STEP, BAR_H, "transparent", ` class="hw" data-tip="${esc(weekTip(weeks[i][0].date, w, accounts))}"`);
+    });
+  }
   if (wt[peakIdx]?.total > 0) {
     const peak = wt[peakIdx];
     const label = `Peak week of ${shortDate(weeks[peakIdx][0].date)}: ${fmt(peak.total)}${splitNote(peak.counts, accounts)}`;
@@ -274,9 +308,9 @@ export function renderCard(model, themeName, { animate = true } = {}) {
     (accounts.length > 1 ? `: ${accounts.map((a, i) => `${fmt(S.perAccount[i])} ${a.label}`).join(", ")}` : "") +
     `. Longest streak ${plural(S.longest.length, "day")}.`;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${r(W)}" height="${r(H)}" viewBox="0 0 ${r(W)} ${r(H)}" role="img" aria-labelledby="cm-title cm-desc">
-<title id="cm-title">Merged GitHub contributions</title>
-<desc id="cm-desc">${esc(summary)}</desc>
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${r(W)}" height="${r(H)}" viewBox="0 0 ${r(W)} ${r(H)}" role="img" aria-labelledby="cm-title-${themeName} cm-desc-${themeName}">
+<title id="cm-title-${themeName}">Merged GitHub contributions</title>
+<desc id="cm-desc-${themeName}">${esc(summary)}</desc>
 <style>
 text { font-family: ${FONT}; }
 .title { font-size: 17px; font-weight: 600; fill: ${T.ink}; }
@@ -288,7 +322,12 @@ text { font-family: ${FONT}; }
 .tiny { font-size: 10px; fill: ${T.muted}; }${animate ? `
 .f { animation: cm-in 600ms ease-out both; }
 @keyframes cm-in { from { opacity: 0.3; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .f { animation: none; } }` : ""}
+@media (prefers-reduced-motion: reduce) { .f { animation: none; } }` : ""}${interactive ? `
+.hc:hover, .hc.on { stroke: ${T.ink}; stroke-width: 1.5; }
+.hw { cursor: default; }
+.hw:hover, .hw.on { fill: ${T.ink}; fill-opacity: 0.07; }
+[data-grid]:focus { outline: none; }
+[data-grid]:focus-visible .hc.on { stroke-width: 2; }` : ""}
 </style>
 <rect x="0.5" y="0.5" width="${r(W - 1)}" height="${r(H - 1)}" rx="10" fill="${T.surface}" stroke="${T.hairline}"/>
 ${out.join("\n")}

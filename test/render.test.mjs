@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mergeCalendars } from "../src/merge.mjs";
-import { fit, renderCard, shortDate, splitNote, textWidth } from "../src/render.mjs";
+import { dayTip, fit, ordinal, renderCard, shortDate, splitNote, textWidth, weekTip } from "../src/render.mjs";
 import { rollingYearStart, sampleCalendars } from "../src/sample.mjs";
 
 const today = "2026-12-11";
@@ -24,7 +24,7 @@ test("headline and accessible summary carry the real totals", () => {
   const svg = renderCard(model, "light");
   const total = days.reduce((a, d) => a + d.total, 0).toLocaleString("en-US");
   assert.match(svg, new RegExp(`>${total} contributions in the last year<`));
-  assert.match(svg, /<desc id="cm-desc">[^<]*Work \(DFW\)/);
+  assert.match(svg, /<desc id="cm-desc-light">[^<]*Work \(DFW\)/);
   assert.match(svg, />Updated Dec 11, 2026</);
   assert.doesNotMatch(svg, /Busiest day|daily counts only/);
 });
@@ -118,4 +118,30 @@ test("a long weekday name shrinks instead of being cut off", () => {
   ]);
   const svg = renderCard({ days: d, accounts, updated: "2026-12-03" }, "light");
   assert.match(svg, /class="value-sm">Wednesdays</);
+});
+
+test("hover text reads like GitHub's", () => {
+  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 28, 31].map(ordinal), ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "28th", "31st"]);
+  const day = (counts) => ({ date: "2026-08-28", counts, total: counts.reduce((a, b) => a + b, 0) });
+  assert.equal(dayTip(day([0, 0]), accounts), "No contributions on August 28th.");
+  assert.equal(dayTip(day([1, 0]), accounts), "1 contribution on August 28th (all Personal).");
+  assert.equal(dayTip(day([3, 9]), accounts), "12 contributions on August 28th (3 Personal, 9 Work (DFW)).");
+  assert.equal(dayTip(day([5]), [{ label: "Me" }]), "5 contributions on August 28th.");
+  assert.equal(weekTip("2026-12-06", { counts: [13, 47], total: 60 }, accounts), "Week of Dec 6: 60 contributions (13 Personal, 47 Work (DFW)).");
+  assert.equal(weekTip("2026-12-06", { counts: [0, 0], total: 0 }, accounts), "Week of Dec 6: no contributions.");
+});
+
+test("interactive cards carry hover text on every day and week; images don't", () => {
+  const svg = renderCard(model, "dark", { interactive: true });
+  assert.equal(count(svg, /class="hc" data-tip="/g), days.length);
+  assert.equal(count(svg, /class="hw" data-tip="/g), Math.ceil((days.length + days[0].weekday) / 7));
+  assert.match(svg, /<g data-grid tabindex="0"/);
+  assert.match(svg, /data-tip="No contributions on |data-tip="\d/);
+  const plain = renderCard(model, "dark");
+  assert.doesNotMatch(plain, /data-tip|data-grid|tabindex/);
+});
+
+test("hover text is escaped", () => {
+  const svg = renderCard({ ...model, accounts: [{ label: "A&B" }, { label: "<W>" }] }, "light", { interactive: true });
+  assert.doesNotMatch(svg, /data-tip="[^"]*[<&][^#]/);
 });
