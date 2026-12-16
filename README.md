@@ -13,7 +13,7 @@ updated daily and ready to embed in your profile README.
 ## What you get
 
 - **The familiar grid**, last 12 months, with shading scaled to *your* activity (like GitHub's own),
-  so a normal day doesn't look like a quiet one. Your busiest day is ringed and captioned.
+  so a normal day doesn't look like a quiet one.
 - **Each week, by account:** stacked bars under the grid show the personal/work split at a glance.
 - **Stat tiles:** total, split by account, longest and current streak, most active weekday.
 - **Light and dark versions** that follow each visitor's GitHub theme.

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="817" height="478" viewBox="0 0 817 478" role="img" aria-labelledby="cm-title cm-desc">
 <title id="cm-title">Merged GitHub contributions</title>
-<desc id="cm-desc">2,193 contributions in the last year: 671 Personal, 1,522 Work. Longest streak 28 days.</desc>
+<desc id="cm-desc">2,209 contributions in the last year: 671 Personal, 1,538 Work. Longest streak 28 days.</desc>
 <style>
 text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }
 .title { font-size: 17px; font-weight: 600; fill: #1f2328; }
@@ -14,8 +14,8 @@ text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 
 @media (prefers-reduced-motion: reduce) { .f { animation: none; } }
 </style>
 <rect x="0.5" y="0.5" width="816" height="477" rx="10" fill="#ffffff" stroke="#d1d9e0"/>
-<text x="24" y="40" class="title">2,193 contributions in the last year</text>
-<text x="24" y="58" class="muted">301 active days across 2 accounts</text>
+<text x="24" y="40" class="title">2,209 contributions in the last year</text>
+<text x="24" y="58" class="muted">303 active days across 2 accounts</text>
 <rect x="659.09" y="31" width="10" height="10" fill="#257de0" rx="2"/>
 <text x="673.09" y="40" class="muted">Personal</text>
 <rect x="745.8" y="31" width="10" height="10" fill="#f47230" rx="2"/>
@@ -506,9 +506,9 @@ text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 
 <g class="f" style="animation-delay:728ms">
 <rect x="782" y="90" width="11" height="11" fill="#eff2f5" rx="2" stroke="rgba(31,35,40,0.06)"/>
 <rect x="782" y="104" width="11" height="11" fill="#2da44e" rx="2" stroke="rgba(31,35,40,0.06)"/>
+<rect x="782" y="118" width="11" height="11" fill="#4ac26b" rx="2" stroke="rgba(31,35,40,0.06)"/>
+<rect x="782" y="132" width="11" height="11" fill="#116329" rx="2" stroke="rgba(31,35,40,0.06)"/>
 </g>
-<rect x="233.5" y="115.5" width="16" height="16" fill="none" rx="3.5" stroke="#1f2328" stroke-width="1.5"/>
-<text x="24" y="209" class="small">Busiest day (ringed): Mar 17 · 20 contributions (2 Personal, 18 Work)</text>
 <text x="765.83" y="209" class="small">More</text>
 <rect x="751.83" y="200" width="11" height="11" fill="#116329" rx="2" stroke="rgba(31,35,40,0.06)"/>
 <rect x="737.83" y="200" width="11" height="11" fill="#2da44e" rx="2" stroke="rgba(31,35,40,0.06)"/>
@@ -724,37 +724,37 @@ text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 
 <path d="M768,328.49V317.27Q768,315.27 770,315.27H777Q779,315.27 779,317.27V328.49Z" fill="#f47230"/>
 </g>
 <g class="f" style="animation-delay:728ms">
-<path d="M782,334V330.73Q782,328.73 784,328.73H791Q793,328.73 793,330.73V334Z" fill="#f47230"/>
+<path d="M782,334V321.37Q782,319.37 784,319.37H791Q793,319.37 793,321.37V334Z" fill="#f47230"/>
 </g>
 <line x1="54" x2="793" y1="334.5" y2="334.5" stroke="#d1d9e0"/>
 <text x="241.5" y="279" class="small" text-anchor="middle">Peak week of Mar 15: 82 (9 Personal, 73 Work)</text>
 <rect x="24" y="360" width="121.5" height="70" fill="#f6f8fa" rx="6" stroke="#d1d9e0"/>
 <text x="36" y="381" class="small">Total</text>
-<text x="36" y="404" class="value">2,193</text>
+<text x="36" y="404" class="value">2,209</text>
 <text x="36" y="419" class="tiny">last 12 months</text>
 <rect x="153.5" y="360" width="251" height="70" fill="#f6f8fa" rx="6" stroke="#d1d9e0"/>
 <rect x="165.5" y="373" width="9" height="9" fill="#257de0" rx="2"/>
 <text x="179.5" y="381" class="small">Personal</text>
 <text x="165.5" y="404" class="value">671</text>
-<text x="203.9" y="404" class="small">31%</text>
+<text x="203.9" y="404" class="small">30%</text>
 <rect x="279" y="373" width="9" height="9" fill="#f47230" rx="2"/>
 <text x="293" y="381" class="small">Work</text>
-<text x="279" y="404" class="value">1,522</text>
-<text x="333.6" y="404" class="small">69%</text>
-<rect x="165.5" y="414" width="68.84" height="6" fill="#257de0" rx="3"/>
-<rect x="236.34" y="414" width="156.16" height="6" fill="#f47230" rx="3"/>
+<text x="279" y="404" class="value">1,538</text>
+<text x="333.6" y="404" class="small">70%</text>
+<rect x="165.5" y="414" width="68.35" height="6" fill="#257de0" rx="3"/>
+<rect x="235.85" y="414" width="156.65" height="6" fill="#f47230" rx="3"/>
 <rect x="412.5" y="360" width="121.5" height="70" fill="#f6f8fa" rx="6" stroke="#d1d9e0"/>
 <text x="424.5" y="381" class="small">Longest streak</text>
 <text x="424.5" y="404" class="value">28 days</text>
 <text x="424.5" y="419" class="tiny">Oct 30 – Nov 26</text>
 <rect x="542" y="360" width="121.5" height="70" fill="#f6f8fa" rx="6" stroke="#d1d9e0"/>
 <text x="554" y="381" class="small">Current streak</text>
-<text x="554" y="404" class="value">1 day</text>
+<text x="554" y="404" class="value">3 days</text>
 <text x="554" y="419" class="tiny">since Dec 14</text>
 <rect x="671.5" y="360" width="121.5" height="70" fill="#f6f8fa" rx="6" stroke="#d1d9e0"/>
 <text x="683.5" y="381" class="small">Most active</text>
 <text x="683.5" y="404" class="value">Wednesda…</text>
 <text x="683.5" y="419" class="tiny">busiest weekday</text>
-<text x="24" y="458" class="tiny">Updated Dec 14, 2026 · private contributions appear as daily counts only</text>
+<text x="24" y="458" class="tiny">Updated Dec 16, 2026</text>
 <text x="793" y="458" class="tiny" text-anchor="end">SAMPLE DATA</text>
 </svg>

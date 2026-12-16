@@ -25,6 +25,8 @@ test("headline and accessible summary carry the real totals", () => {
   const total = days.reduce((a, d) => a + d.total, 0).toLocaleString("en-US");
   assert.match(svg, new RegExp(`>${total} contributions in the last year<`));
   assert.match(svg, /<desc id="cm-desc">[^<]*Work \(DFW\)/);
+  assert.match(svg, />Updated Dec 11, 2026</);
+  assert.doesNotMatch(svg, /Busiest day|daily counts only/);
 });
 
 test("labels are escaped", () => {

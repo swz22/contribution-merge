@@ -131,17 +131,9 @@ export function renderCard(model, themeName, { animate = true } = {}) {
     }
     out.push("</g>");
   });
-  if (S.busiest) {
-    const wi = weeks.findIndex((wk) => wk.includes(S.busiest));
-    const [x, cy] = cellAt(S.busiest, wi);
-    rect(x - 2.5, cy - 2.5, CELL + 5, CELL + 5, "none", ` rx="3.5" stroke="${T.ink}" stroke-width="1.5"`);
-  }
   y += 7 * STEP + 12;
 
-  // ---- Caption row: busiest day + Less/More key ----
-  if (S.busiest) {
-    text(PAD, y + 9, `Busiest day (ringed): ${shortDate(S.busiest.date)} · ${plural(S.busiest.total, "contribution")}${splitNote(S.busiest.counts, accounts)}`, "small");
-  }
+  // ---- Less/More key ----
   let kx = W - PAD - textWidth("More", 11);
   text(kx, y + 9, "More", "small");
   for (let l = 4; l >= 0; l--) {
@@ -271,7 +263,7 @@ export function renderCard(model, themeName, { animate = true } = {}) {
 
   // ---- Footer ----
   y += 28;
-  text(PAD, y, `Updated ${shortDate(updated, true)} · private contributions appear as daily counts only`, "tiny");
+  text(PAD, y, `Updated ${shortDate(updated, true)}`, "tiny");
   if (sample) text(W - PAD, y, "SAMPLE DATA", "tiny", "end");
   const H = y + PAD - 4;
 
