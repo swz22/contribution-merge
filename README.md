@@ -14,7 +14,8 @@ updated daily and ready to embed in your profile README.
 
 - **The familiar grid**, last 12 months, with shading scaled to *your* activity (like GitHub's own),
   so a normal day doesn't look like a quiet one.
-- **Each week, by account:** stacked bars under the grid show the personal/work split at a glance.
+- **Weekly contributions by account:** stacked bars under the grid show the personal/work split at a
+  glance, with a value scale, month labels, each week's total and a summary of the peak week.
 - **Stat tiles:** total, split by account, longest and current streak, most active weekday.
 - **Light and dark versions** that follow each visitor's GitHub theme.
 - **Optional previous years** as compact strips under the card.

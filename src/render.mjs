@@ -16,7 +16,7 @@ const CELL = 11;
 const STEP = 14; // cell + 3px gap
 const MINI_CELL = 8;
 const MINI_STEP = 10;
-const BAR_H = 48;
+const BAR_H = 56;
 
 export const fmt = (n) => n.toLocaleString("en-US");
 const esc = (s) => String(s).replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -116,19 +116,23 @@ export function renderCard(model, themeName, { animate = true, interactive = fal
 
   let y = PAD;
 
+  // Account key: swatch then label, right-aligned. Widths are estimated generously (x1.12) so a
+  // short estimate only adds spacing; it can never make a label overlap the next swatch.
+  function legend(swatchY, textY, cls, size) {
+    const widths = accounts.map((a) => 14 + textWidth(a.label, size) * 1.12);
+    let lx = W - PAD - widths.reduce((a, b) => a + b, 0) - 16 * (accounts.length - 1);
+    accounts.forEach((a, i) => {
+      rect(lx, swatchY, size - 2, size - 2, color(i), ` rx="2"`);
+      text(lx + size + 2, textY, a.label, cls);
+      lx += widths[i] + 16;
+    });
+  }
+
   // ---- Header: total, subtitle, account legend ----
   text(PAD, y + 16, `${plural(S.total, "contribution")} in the last year`, "title");
   const across = accounts.length > 1 ? ` across ${accounts.length} accounts` : "";
   text(PAD, y + 34, `${plural(S.activeDays, "active day")}${across}`, "muted");
-  // Legend: swatch then label, left to right. Widths are estimated generously (x1.12) so a
-  // short estimate only adds spacing; it can never make a label overlap the next swatch.
-  const legendW = accounts.map((a) => 14 + textWidth(a.label, 12) * 1.12);
-  let lx = W - PAD - legendW.reduce((a, b) => a + b, 0) - 16 * (accounts.length - 1);
-  accounts.forEach((a, i) => {
-    rect(lx, y + 7, 10, 10, color(i), ` rx="2"`);
-    text(lx + 14, y + 16, a.label, "muted");
-    lx += legendW[i] + 16;
-  });
+  legend(y + 7, y + 16, "muted", 12);
   y += 58;
 
   // ---- Month labels ----
@@ -171,21 +175,52 @@ export function renderCard(model, themeName, { animate = true, interactive = fal
   text(kx - 5, y + 9, "Less", "small", "end");
   y += 30;
 
-  // ---- Weekly bars by account, sharing the grid's columns ----
+  // ---- Weekly contributions by account, sharing the grid's columns ----
   out.push(`<line x1="${PAD}" x2="${W - PAD}" y1="${y}" y2="${y}" stroke="${T.hairline}"/>`);
   y += 26;
-  text(PAD, y, "Each week, by account", "label");
-  y += 12;
+  text(PAD, y, "Weekly contributions by account", "label");
+  if (accounts.length > 1) legend(y - 9, y, "small", 11);
   const wt = weekTotals(weeks);
-  const maxWeek = Math.max(1, ...wt.map((w) => w.total));
+  const maxWeek = Math.max(0, ...wt.map((w) => w.total));
   const peakIdx = wt.findIndex((w) => w.total === maxWeek);
-  const labelBand = 18;
-  const base = y + labelBand + BAR_H;
+  // Summary lines, left-aligned under the title: the peak week, then its split by account.
+  if (maxWeek > 0) {
+    const peak = wt[peakIdx];
+    y += 18;
+    text(PAD, y, `Peak: Week of ${shortDate(weeks[peakIdx][0].date)} · ${plural(peak.total, "contribution")}`, "small");
+    const parts = peak.counts.map((n, i) => ({ n, i })).filter((p) => p.n > 0);
+    if (accounts.length > 1) {
+      y += 17;
+      let px = PAD;
+      for (const p of parts) {
+        const label = `${fmt(p.n)} ${accounts[p.i].label}`;
+        rect(px, y - 8, 9, 9, color(p.i), ` rx="2"`);
+        text(px + 13, y, label, "small");
+        px += 13 + textWidth(label, 11) * 1.12 + 14;
+      }
+    }
+  } else {
+    y += 18;
+    text(PAD, y, "No contributions in the last year yet", "small");
+  }
+  y += 24;
+
+  // Value scale: two evenly spaced guide lines with their numbers in the left gutter.
+  const axis = niceAxis(maxWeek);
+  const chartTop = y;
+  const base = chartTop + BAR_H;
+  const yAt = (v) => base - (v / axis.top) * BAR_H;
+  text(gridX - 8, base + 3.5, "0", "tiny", "end");
+  for (const v of [axis.step, axis.top]) {
+    out.push(`<line x1="${gridX}" x2="${W - PAD}" y1="${r(yAt(v)) + 0.5}" y2="${r(yAt(v)) + 0.5}" stroke="${T.hairline}" stroke-opacity="0.55"/>`);
+    text(gridX - 8, yAt(v) + 3.5, fmt(v), "tiny", "end");
+  }
   wt.forEach((w, i) => {
     const x = gridX + i * STEP;
     let top = base;
     out.push(`<g${fade(i)}>`);
-    const segs = w.counts.map((n, a) => ({ a, h: (n / maxWeek) * BAR_H })).filter((s) => s.h >= 1);
+    // Any account with contributions gets at least a 2px sliver, so a small week never looks empty.
+    const segs = w.counts.map((n, a) => ({ a, n, h: Math.max(2, (n / axis.top) * BAR_H) })).filter((s) => s.n > 0);
     segs.forEach((s, k) => {
       const last = k === segs.length - 1;
       const h = Math.max(1, s.h - (k > 0 ? 2 : 0)); // 2px surface gap between stacked segments
@@ -196,21 +231,31 @@ export function renderCard(model, themeName, { animate = true, interactive = fal
     out.push("</g>");
   });
   out.push(`<line x1="${gridX}" x2="${W - PAD}" y1="${base + 0.5}" y2="${base + 0.5}" stroke="${T.hairline}"/>`);
+  // A number above every week with contributions (zeros are left off as noise). Bigger weeks
+  // claim space first, so if neighbors' numbers would overlap, the smaller one is dropped.
+  const placed = [];
+  const w = (i) => wt[i].counts.filter((n) => n > 0).length; // stacked slivers per week
+  wt.map((w, i) => ({ total: w.total, i }))
+    .filter((w) => w.total > 0)
+    .sort((a, b) => b.total - a.total || a.i - b.i)
+    .forEach(({ total, i }) => {
+      const cx = gridX + i * STEP + CELL / 2;
+      const size = i === peakIdx ? 10 : 9;
+      const half = textWidth(fmt(total), size) / 2 + 1;
+      if (placed.some((p) => cx - half < p.right && cx + half > p.left)) return;
+      placed.push({ left: cx - half, right: cx + half });
+      const top = Math.min(yAt(total), base - 2 * w(i)); // sit above the bar even when it's a sliver
+      text(cx, top - 4, fmt(total), i === peakIdx ? "value-tiny" : "bar-num", "middle");
+    });
   if (interactive) {
     // A full-height, invisible hit area per week, so thin or empty bars are still easy to hover.
     wt.forEach((w, i) => {
-      rect(gridX + i * STEP - 1.5, y + labelBand, STEP, BAR_H, "transparent", ` class="hw" data-tip="${esc(weekTip(weeks[i][0].date, w, accounts))}"`);
+      rect(gridX + i * STEP - 1.5, chartTop, STEP, BAR_H, "transparent", ` class="hw" data-tip="${esc(weekTip(weeks[i][0].date, w, accounts))}"`);
     });
   }
-  if (wt[peakIdx]?.total > 0) {
-    const peak = wt[peakIdx];
-    const label = `Peak week of ${shortDate(weeks[peakIdx][0].date)}: ${fmt(peak.total)}${splitNote(peak.counts, accounts)}`;
-    const cx = gridX + peakIdx * STEP + CELL / 2;
-    const half = textWidth(label, 11) / 2;
-    const lxClamped = Math.min(Math.max(cx, gridX + half), W - PAD - half);
-    text(lxClamped, y + 11, label, "small", "middle");
-  }
-  y = base + 26;
+  // Month labels under the bars, at the same columns as the grid's.
+  for (const m of months) text(m.x, base + 17, m.name, "small");
+  y = base + 17 + 26;
 
   // ---- Stat tiles ----
   const tiles = [
@@ -320,7 +365,9 @@ text { font-family: ${FONT}; }
 .value-sm { font-size: 15px; font-weight: 600; fill: ${T.ink}; }
 .muted { font-size: 12px; fill: ${T.muted}; }
 .small { font-size: 11px; fill: ${T.muted}; }
-.tiny { font-size: 10px; fill: ${T.muted}; }${animate ? `
+.tiny { font-size: 10px; fill: ${T.muted}; }
+.bar-num { font-size: 9px; fill: ${T.muted}; }
+.value-tiny { font-size: 10px; font-weight: 600; fill: ${T.ink}; }${animate ? `
 .f { animation: cm-in 600ms ease-out both; }` : ""}${interactive ? `
 .hc:hover, .hc.on { stroke: ${T.ink}; stroke-width: 1.5; }
 .hw:hover, .hw.on { fill: ${T.ink}; fill-opacity: 0.07; }
@@ -349,6 +396,18 @@ function scoped(themeName, css) {
       return `${selectors.join(", ")} ${rule.slice(brace)}`;
     })
     .join("\n");
+}
+
+/**
+ * Scale for a 0-to-max axis with two equal steps and round numbers:
+ * 60 → 30/60, 82 → 50/100, 7 → 4/8, 0 or 1 → 1/2.
+ */
+export function niceAxis(max) {
+  const raw = max / 2;
+  if (raw <= 1) return { step: 1, top: 2 };
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 3, 4, 5, 6, 8, 10].map((m) => m * mag).find((v) => v >= raw && Number.isInteger(v));
+  return { step, top: step * 2 };
 }
 
 // Rounded data end (top), square baseline.

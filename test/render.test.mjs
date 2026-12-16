@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mergeCalendars } from "../src/merge.mjs";
-import { dayTip, fit, ordinal, renderCard, shortDate, splitNote, textWidth, weekTip } from "../src/render.mjs";
+import { dayTip, fit, niceAxis, ordinal, renderCard, shortDate, splitNote, textWidth, weekTip } from "../src/render.mjs";
 import { rollingYearStart, sampleCalendars } from "../src/sample.mjs";
 
 const today = "2026-12-11";
@@ -50,7 +50,7 @@ test("copes with a single account and with no activity at all", () => {
   assert.doesNotMatch(one, /NaN|undefined/);
   const empty = renderCard({ ...model, days: days.map((d) => ({ ...d, counts: [0, 0], total: 0 })) }, "light");
   assert.match(empty, />0 contributions in the last year</);
-  assert.doesNotMatch(empty, /NaN|undefined|Infinity|Busiest day|Peak week/);
+  assert.doesNotMatch(empty, /NaN|undefined|Infinity|Peak:/);
 });
 
 test("renders previous years as compact strips", () => {
@@ -155,4 +155,48 @@ test("each card's styles only apply inside that card", () => {
     for (const sel of line.slice(0, line.indexOf("{")).split(",")) assert.match(sel.trim(), /^\.cm-dark /, line);
   }
   assert.match(css, /font-family: -apple-system, BlinkMacSystemFont/);
+});
+
+test("the weekly chart scale uses round numbers", () => {
+  assert.deepEqual(niceAxis(60), { step: 30, top: 60 });
+  assert.deepEqual(niceAxis(82), { step: 50, top: 100 });
+  assert.deepEqual(niceAxis(7), { step: 4, top: 8 });
+  assert.deepEqual(niceAxis(5), { step: 3, top: 6 });
+  assert.deepEqual(niceAxis(1), { step: 1, top: 2 });
+  assert.deepEqual(niceAxis(0), { step: 1, top: 2 });
+  assert.deepEqual(niceAxis(1300), { step: 800, top: 1600 });
+});
+
+test("weekly chart: title, peak lines, scale and month labels", () => {
+  const svg = renderCard(model, "light");
+  assert.match(svg, />Weekly contributions by account</);
+  assert.match(svg, />Peak: Week of [A-Z][a-z]{2} \d+ · [\d,]+ contributions</);
+  assert.match(svg, />\d+ Personal</);
+  assert.match(svg, />[\d,]+ Work \(DFW\)</);
+  assert.equal(count(svg, />Jun</g), 2, "months appear above the grid and under the bars");
+  assert.match(svg, /class="tiny" text-anchor="end">0</);
+  // A single account needs no split line or second key.
+  const one = renderCard({ ...model, accounts: [{ label: "Me" }], days: days.map((d) => ({ ...d, counts: [d.total] })) }, "light");
+  assert.doesNotMatch(one, />[\d,]+ Me</);
+});
+
+test("weekly bars carry their numbers, without zeros or overlaps", () => {
+  const start = "2026-01-04"; // a Sunday
+  const daysFor = (weekly) => mergeCalendars([{ days: weekly.map((n, w) => ({ date: new Date(Date.parse(`${start}T00:00:00Z`) + w * 7 * 86_400_000).toISOString().slice(0, 10), count: n })) }]);
+  const labels = (svg) => [...svg.matchAll(/class="(?:bar-num|value-tiny)" text-anchor="middle">([\d,]+)</g)].map((m) => m[1]);
+  // Small numbers all fit, and the empty week gets no "0".
+  assert.deepEqual(labels(renderCard({ days: daysFor([5, 0, 12, 60]), accounts: [{ label: "Me" }], updated: "2026-02-01" }, "light")).sort(), ["12", "5", "60"]);
+  // Wide neighbors can't both fit: the bigger one keeps its label.
+  const wide = labels(renderCard({ days: daysFor([1200, 1300, 1100]), accounts: [{ label: "Me" }], updated: "2026-02-01" }, "light"));
+  assert.ok(wide.includes("1,300") && !wide.includes("1,200"));
+  assert.match(renderCard({ days: daysFor([5, 60]), accounts: [{ label: "Me" }], updated: "2026-02-01" }, "light"), /class="value-tiny" text-anchor="middle">60</);
+});
+
+test("a tiny week still gets a visible bar", () => {
+  const d = mergeCalendars([{ days: [{ date: "2026-01-04", count: 1 }, { date: "2026-01-11", count: 500 }] }]);
+  const svg = renderCard({ days: d, accounts: [{ label: "Me" }], updated: "2026-01-17" }, "light");
+  // Bar paths run from the baseline (M x,bottom) up to the rounded top (Q x,top …).
+  const bars = [...svg.matchAll(/<path d="M[\d.]+,([\d.]+)V[\d.]+Q[\d.]+,([\d.]+)/g)].map((m) => Number(m[1]) - Number(m[2]));
+  assert.equal(bars.length, 2);
+  assert.ok(Math.min(...bars) >= 1.9, `smallest bar is ${Math.min(...bars)}px`);
 });
