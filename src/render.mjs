@@ -23,13 +23,14 @@ const esc = (s) => String(s).replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const plural = (n, word) => `${fmt(n)} ${word}${n === 1 ? "" : "s"}`;
 const pct = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
 
-/** "(9 Personal, 73 Work)", "(all Personal)" or "" — accounts with zero are left out. */
-export function splitNote(counts, accounts) {
-  if (accounts.length < 2) return "";
-  const live = counts.map((n, i) => ({ n, label: accounts[i].label })).filter((p) => p.n > 0);
-  if (live.length === 0) return "";
-  if (live.length === 1) return ` (all ${live[0].label})`;
-  return ` (${live.map((p) => `${fmt(p.n)} ${p.label}`).join(", ")})`;
+/**
+ * Hover detail for the interactive page: data-tip is the headline ("12 contributions on
+ * August 28th"); data-split carries each account's count, which the page shows on a second
+ * line in the legend's style (colored dot, count, label). Single-account cards skip the split.
+ */
+function tipAttrs(headline, counts, accounts) {
+  const split = accounts.length > 1 && counts.some((n) => n > 0) ? ` data-split="${counts.join(",")}"` : "";
+  return ` data-tip="${esc(headline)}"${split}`;
 }
 
 const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -41,18 +42,18 @@ export function ordinal(n) {
   return `${n}${{ 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th"}`;
 }
 
-/** GitHub-style hover text: "29 contributions on August 28th (all Personal)." */
-export function dayTip(day, accounts) {
+/** Hover headline for a day: "29 contributions on August 28th" (the split goes on line 2). */
+export function dayTip(day) {
   const d = new Date(`${day.date}T00:00:00Z`);
   const when = `${MONTHS_LONG[d.getUTCMonth()]} ${ordinal(d.getUTCDate())}`;
-  if (day.total === 0) return `No contributions on ${when}.`;
-  return `${plural(day.total, "contribution")} on ${when}${splitNote(day.counts, accounts)}.`;
+  if (day.total === 0) return `No contributions on ${when}`;
+  return `${plural(day.total, "contribution")} on ${when}`;
 }
 
-/** Hover text for a weekly bar: "Week of Dec 6: 60 contributions (13 Personal, 47 Work)." */
-export function weekTip(firstDate, week, accounts) {
-  if (week.total === 0) return `Week of ${shortDate(firstDate)}: no contributions.`;
-  return `Week of ${shortDate(firstDate)}: ${plural(week.total, "contribution")}${splitNote(week.counts, accounts)}.`;
+/** Hover headline for a weekly bar: "Week of Dec 6: 60 contributions". */
+export function weekTip(firstDate, week) {
+  if (week.total === 0) return `Week of ${shortDate(firstDate)}: no contributions`;
+  return `Week of ${shortDate(firstDate)}: ${plural(week.total, "contribution")}`;
 }
 
 export function shortDate(iso, withYear = false) {
@@ -156,7 +157,7 @@ export function renderCard(model, themeName, { animate = true, interactive = fal
     out.push(`<g${fade(i)}>`);
     for (const d of wk) {
       const [x, cy] = cellAt(d, i);
-      const tip = interactive ? ` class="hc" data-tip="${esc(dayTip(d, accounts))}"` : "";
+      const tip = interactive ? ` class="hc"${tipAttrs(dayTip(d), d.counts, accounts)}` : "";
       rect(x, cy, CELL, CELL, T.levels[level(d.total)], ` rx="2" stroke="${T.cellStroke}"${tip}`);
     }
     out.push("</g>");
@@ -238,7 +239,7 @@ export function renderCard(model, themeName, { animate = true, interactive = fal
   if (interactive) {
     // A full-height, invisible hit area per week, so thin or empty bars are still easy to hover.
     wt.forEach((w, i) => {
-      rect(gridX + i * STEP - 1.5, chartTop, STEP, BAR_H, "transparent", ` class="hw" data-tip="${esc(weekTip(weeks[i][0].date, w, accounts))}"`);
+      rect(gridX + i * STEP - 1.5, chartTop, STEP, BAR_H, "transparent", ` class="hw"${tipAttrs(weekTip(weeks[i][0].date, w), w.counts, accounts)}`);
     });
   }
   // Month labels under the bars, at the same columns as the grid's.
@@ -321,9 +322,15 @@ export function renderCard(model, themeName, { animate = true, interactive = fal
         rect(bx, y + 34, w, 6, color(s.i), ` rx="3"`);
         bx += w + 2;
       });
-      const shares = hs.perAccount.map((n, i) => ({ n, label: accounts[i].label })).filter((p) => p.n > 0);
-      if (accounts.length > 1 && shares.length) {
-        text(sx, y + 56, shares.length === 1 ? `All ${shares[0].label}` : shares.map((p) => `${p.label} ${pct(p.n, hs.total)}%`).join(" · "), "tiny");
+      // Shares in the legend's style: colored square, label, percentage (zeros left out).
+      if (accounts.length > 1) {
+        let cx = sx;
+        for (const { i, n } of live) {
+          const label = `${accounts[i].label} ${pct(n, hs.total)}%`;
+          rect(cx, y + 49, 8, 8, color(i), ` rx="2"`);
+          text(cx + 12, y + 56, label, "tiny");
+          cx += 12 + textWidth(label, 10) * 1.12 + 12;
+        }
       }
       y += 7 * MINI_STEP + 14;
     }

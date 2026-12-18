@@ -82,6 +82,7 @@ export async function build({ accounts, outDir, historyYears = 0, animate = true
     "index.html": renderPage({
       title: `Contributions · ${accounts.map((a) => a.label).join(" + ")}`,
       profileUrl,
+      accounts,
       light: renderCard(model, "light", { animate, interactive: true }),
       dark: renderCard(model, "dark", { animate, interactive: true }),
     }),

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" class="cm-dark" width="817" height="515" viewBox="0 0 817 515" role="img" aria-labelledby="cm-title-dark cm-desc-dark">
 <title id="cm-title-dark">Merged GitHub contributions</title>
-<desc id="cm-desc-dark">2,209 contributions in the last year: 671 Personal, 1,538 Work. Longest streak 28 days.</desc>
+<desc id="cm-desc-dark">2,217 contributions in the last year: 671 Personal, 1,546 Work. Longest streak 28 days.</desc>
 <style>
 .cm-dark text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }
 .cm-dark .title { font-size: 17px; font-weight: 600; fill: #f0f6fc; }
@@ -17,8 +17,8 @@
 @media (prefers-reduced-motion: reduce) { .cm-dark .f { animation: none; } }
 </style>
 <rect x="0.5" y="0.5" width="816" height="514" rx="10" fill="#0d1117" stroke="#3d444d"/>
-<text x="24" y="40" class="title">2,209 contributions in the last year</text>
-<text x="24" y="58" class="muted">303 active days across 2 accounts</text>
+<text x="24" y="40" class="title">2,217 contributions in the last year</text>
+<text x="24" y="58" class="muted">305 active days across 2 accounts</text>
 <text x="82" y="82" class="small">Jan</text>
 <text x="152" y="82" class="small">Feb</text>
 <text x="208" y="82" class="small">Mar</text>
@@ -507,6 +507,8 @@
 <rect x="782" y="104" width="11" height="11" fill="#2ea043" rx="2" stroke="rgba(255,255,255,0.05)"/>
 <rect x="782" y="118" width="11" height="11" fill="#196c2e" rx="2" stroke="rgba(255,255,255,0.05)"/>
 <rect x="782" y="132" width="11" height="11" fill="#56d364" rx="2" stroke="rgba(255,255,255,0.05)"/>
+<rect x="782" y="146" width="11" height="11" fill="#196c2e" rx="2" stroke="rgba(255,255,255,0.05)"/>
+<rect x="782" y="160" width="11" height="11" fill="#033a16" rx="2" stroke="rgba(255,255,255,0.05)"/>
 </g>
 <text x="765.83" y="209" class="small">More</text>
 <rect x="751.83" y="200" width="11" height="11" fill="#56d364" rx="2" stroke="rgba(255,255,255,0.05)"/>
@@ -733,7 +735,7 @@
 <path d="M768,348.64V338.08Q768,336.08 770,336.08H777Q779,336.08 779,338.08V348.64Z" fill="#e76624"/>
 </g>
 <g class="f" style="animation-delay:728ms">
-<path d="M782,354V342Q782,340 784,340H791Q793,340 793,342V354Z" fill="#e76624"/>
+<path d="M782,354V337.52Q782,335.52 784,335.52H791Q793,335.52 793,337.52V354Z" fill="#e76624"/>
 </g>
 <line x1="54" x2="793" y1="354.5" y2="354.5" stroke="#3d444d"/>
 <text x="241.5" y="304.08" class="value-tiny" text-anchor="middle">82</text>
@@ -773,6 +775,7 @@
 <text x="605.5" y="330.4" class="bar-num" text-anchor="middle">35</text>
 <text x="619.5" y="330.4" class="bar-num" text-anchor="middle">35</text>
 <text x="325.5" y="331.52" class="bar-num" text-anchor="middle">33</text>
+<text x="787.5" y="331.52" class="bar-num" text-anchor="middle">33</text>
 <text x="507.5" y="332.08" class="bar-num" text-anchor="middle">32</text>
 <text x="563.5" y="332.08" class="bar-num" text-anchor="middle">32</text>
 <text x="773.5" y="332.08" class="bar-num" text-anchor="middle">32</text>
@@ -780,7 +783,6 @@
 <text x="521.5" y="333.76" class="bar-num" text-anchor="middle">29</text>
 <text x="549.5" y="334.32" class="bar-num" text-anchor="middle">28</text>
 <text x="59.5" y="335.44" class="bar-num" text-anchor="middle">26</text>
-<text x="787.5" y="336" class="bar-num" text-anchor="middle">25</text>
 <text x="591.5" y="337.12" class="bar-num" text-anchor="middle">23</text>
 <text x="171.5" y="337.68" class="bar-num" text-anchor="middle">22</text>
 <text x="577.5" y="338.24" class="bar-num" text-anchor="middle">21</text>
@@ -803,7 +805,7 @@
 <text x="754" y="371" class="small">Dec</text>
 <rect x="24" y="397" width="121.5" height="70" fill="#151b23" rx="6" stroke="#3d444d"/>
 <text x="36" y="418" class="small">Total</text>
-<text x="36" y="441" class="value">2,209</text>
+<text x="36" y="441" class="value">2,217</text>
 <text x="36" y="456" class="tiny">last 12 months</text>
 <rect x="153.5" y="397" width="251" height="70" fill="#151b23" rx="6" stroke="#3d444d"/>
 <rect x="165.5" y="410" width="9" height="9" fill="#338ced" rx="2"/>
@@ -812,22 +814,22 @@
 <text x="203.9" y="441" class="small">30%</text>
 <rect x="279" y="410" width="9" height="9" fill="#e76624" rx="2"/>
 <text x="293" y="418" class="small">Work</text>
-<text x="279" y="441" class="value">1,538</text>
+<text x="279" y="441" class="value">1,546</text>
 <text x="333.6" y="441" class="small">70%</text>
-<rect x="165.5" y="451" width="68.35" height="6" fill="#338ced" rx="3"/>
-<rect x="235.85" y="451" width="156.65" height="6" fill="#e76624" rx="3"/>
+<rect x="165.5" y="451" width="68.1" height="6" fill="#338ced" rx="3"/>
+<rect x="235.6" y="451" width="156.9" height="6" fill="#e76624" rx="3"/>
 <rect x="412.5" y="397" width="121.5" height="70" fill="#151b23" rx="6" stroke="#3d444d"/>
 <text x="424.5" y="418" class="small">Longest streak</text>
 <text x="424.5" y="441" class="value">28 days</text>
 <text x="424.5" y="456" class="tiny">Oct 30 – Nov 26</text>
 <rect x="542" y="397" width="121.5" height="70" fill="#151b23" rx="6" stroke="#3d444d"/>
 <text x="554" y="418" class="small">Current streak</text>
-<text x="554" y="441" class="value">3 days</text>
+<text x="554" y="441" class="value">5 days</text>
 <text x="554" y="456" class="tiny">since Dec 14</text>
 <rect x="671.5" y="397" width="121.5" height="70" fill="#151b23" rx="6" stroke="#3d444d"/>
 <text x="683.5" y="418" class="small">Most active</text>
 <text x="683.5" y="441" class="value-sm">Wednesdays</text>
 <text x="683.5" y="456" class="tiny">busiest weekday</text>
-<text x="24" y="495" class="tiny">Updated Dec 16, 2026</text>
+<text x="24" y="495" class="tiny">Updated Dec 18, 2026</text>
 <text x="793" y="495" class="tiny" text-anchor="end">SAMPLE DATA</text>
 </svg>

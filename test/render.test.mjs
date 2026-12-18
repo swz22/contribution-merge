@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mergeCalendars } from "../src/merge.mjs";
-import { dayTip, fit, niceAxis, ordinal, renderCard, shortDate, splitNote, textWidth, weekTip } from "../src/render.mjs";
+import { dayTip, fit, niceAxis, ordinal, renderCard, shortDate, textWidth, weekTip } from "../src/render.mjs";
 import { rollingYearStart, sampleCalendars } from "../src/sample.mjs";
 
 const today = "2026-12-11";
@@ -72,13 +72,6 @@ test("helpers", () => {
   assert.ok(textWidth("Work (DFW)", 12) > textWidth("Work", 12));
 });
 
-test("split notes leave out accounts with nothing", () => {
-  assert.equal(splitNote([9, 73], accounts), " (9 Personal, 73 Work (DFW))");
-  assert.equal(splitNote([40, 0], accounts), " (all Personal)");
-  assert.equal(splitNote([0, 0], accounts), "");
-  assert.equal(splitNote([5], [{ label: "Me" }]), "");
-});
-
 test("past years: singular wording and no 0% shares", () => {
   const one = mergeCalendars([
     { days: [{ date: "2024-03-01", count: 1 }, { date: "2024-12-31", count: 0 }] },
@@ -86,8 +79,8 @@ test("past years: singular wording and no 0% shares", () => {
   ]);
   const svg = renderCard({ ...model, history: [{ year: 2024, days: one }] }, "light");
   assert.match(svg, />contribution</);
-  assert.match(svg, />All Personal</);
-  assert.doesNotMatch(svg, /0%/);
+  assert.match(svg, />Personal 100%</);
+  assert.doesNotMatch(svg, /All Personal|Work \(DFW\) 0%/);
 });
 
 test("long text is shortened to fit", () => {
@@ -123,12 +116,11 @@ test("a long weekday name shrinks instead of being cut off", () => {
 test("hover text reads like GitHub's", () => {
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 28, 31].map(ordinal), ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "28th", "31st"]);
   const day = (counts) => ({ date: "2026-08-28", counts, total: counts.reduce((a, b) => a + b, 0) });
-  assert.equal(dayTip(day([0, 0]), accounts), "No contributions on August 28th.");
-  assert.equal(dayTip(day([1, 0]), accounts), "1 contribution on August 28th (all Personal).");
-  assert.equal(dayTip(day([3, 9]), accounts), "12 contributions on August 28th (3 Personal, 9 Work (DFW)).");
-  assert.equal(dayTip(day([5]), [{ label: "Me" }]), "5 contributions on August 28th.");
-  assert.equal(weekTip("2026-12-06", { counts: [13, 47], total: 60 }, accounts), "Week of Dec 6: 60 contributions (13 Personal, 47 Work (DFW)).");
-  assert.equal(weekTip("2026-12-06", { counts: [0, 0], total: 0 }, accounts), "Week of Dec 6: no contributions.");
+  assert.equal(dayTip(day([0, 0])), "No contributions on August 28th");
+  assert.equal(dayTip(day([1, 0])), "1 contribution on August 28th");
+  assert.equal(dayTip(day([3, 9])), "12 contributions on August 28th");
+  assert.equal(weekTip("2026-12-06", { counts: [13, 47], total: 60 }), "Week of Dec 6: 60 contributions");
+  assert.equal(weekTip("2026-12-06", { counts: [0, 0], total: 0 }), "Week of Dec 6: no contributions");
 });
 
 test("interactive cards carry hover text on every day and week; images don't", () => {
@@ -197,4 +189,13 @@ test("a tiny week still gets a visible bar", () => {
   const bars = [...svg.matchAll(/<path d="M[\d.]+,([\d.]+)V[\d.]+Q[\d.]+,([\d.]+)/g)].map((m) => Number(m[1]) - Number(m[2]));
   assert.equal(bars.length, 2);
   assert.ok(Math.min(...bars) >= 1.9, `smallest bar is ${Math.min(...bars)}px`);
+});
+
+test("hover details carry each account's count separately, never in parentheses", () => {
+  const svg = renderCard(model, "dark", { interactive: true });
+  assert.doesNotMatch(svg, /data-tip="[^"]*\(/, "no parentheses in hover headlines");
+  assert.match(svg, /data-tip="\d[^"]*" data-split="\d+,\d+"/);
+  assert.doesNotMatch(svg, /data-tip="No contributions[^"]*" data-split/, "empty days have no split");
+  const one = renderCard({ ...model, accounts: [{ label: "Me" }], days: days.map((d) => ({ ...d, counts: [d.total] })) }, "dark", { interactive: true });
+  assert.doesNotMatch(one, /data-split/, "single-account cards have no split line");
 });

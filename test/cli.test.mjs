@@ -82,7 +82,8 @@ test("the page has both themes, tooltips and a link back to the profile", async 
   assert.match(html, /^<!doctype html>/);
   assert.match(html, /class="card-light"><svg/);
   assert.match(html, /class="card-dark"><svg/);
-  assert.match(html, /data-tip="7 contributions on December 9th \(2 Personal, 5 Work \(DFW\)\)\."/);
+  assert.match(html, /data-tip="7 contributions on December 9th" data-split="2,5"/);
+  assert.match(html, /<script type="application\/json" id="cm-accounts">\[\{"label":"Personal","color":"#[0-9a-f]{6}"\},\{"label":"Work \(DFW\)"/);
   assert.match(html, /<a href="https:\/\/github.com\/me">/);
   const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(new Set(ids).size, ids.length, "ids must be unique on the page");
